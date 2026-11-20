@@ -1,0 +1,16 @@
+# Maven
+target/
+*.class
+*.log
+
+# IDEs y Editores
+.nb-cache/
+.idea/
+*.iml
+.vscode/
+*.ipr
+*.iws
+
+# Sistema operativo
+Thumbs.db
+.DS_Store

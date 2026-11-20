@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE hibernate-configuration PUBLIC
+        "-//Hibernate/Hibernate Configuration DTD 3.0//EN"
+        "http://www.hibernate.org/dtd/hibernate-configuration-3.0.dtd">
+<hibernate-configuration>
+    <session-factory>
+        <!-- Configuración de conexión JDBC a la base de datos local SQLite -->
+        <property name="connection.driver_class">org.sqlite.JDBC</property>
+        <property name="connection.url">jdbc:sqlite:holonet.db</property>
+
+        <!-- Dialecto comunitario de Hibernate 6 para SQLite -->
+        <property name="dialect">org.hibernate.community.dialect.SQLiteDialect</property>
+
+        <!-- Salida detallada de sentencias SQL en consola -->
+        <property name="show_sql">true</property>
+        <property name="format_sql">true</property>
+
+        <!-- Estrategia de sincronización de esquema: update -->
+        <property name="hbm2ddl.auto">update</property>
+
+        <!-- Registro de entidades del modelo de dominio -->
+        <mapping class="ut4.sqlite.modelo.Planeta"/>
+        <mapping class="ut4.sqlite.modelo.Nave"/>
+        <mapping class="ut4.sqlite.modelo.CazaLigero"/>
+        <mapping class="ut4.sqlite.modelo.DestructorEstelar"/>
+    </session-factory>
+</hibernate-configuration>
