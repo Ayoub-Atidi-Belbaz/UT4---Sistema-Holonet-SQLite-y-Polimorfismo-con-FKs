@@ -83,6 +83,13 @@ Para operar Hibernate 6 sobre SQLite se requiere el paquete de dialectos comunit
         <artifactId>hibernate-community-dialects</artifactId>
         <version>6.4.4.Final</version>
     </dependency>
+
+    <!-- Implementación de logging limpio SLF4J -->
+    <dependency>
+        <groupId>org.slf4j</groupId>
+        <artifactId>slf4j-simple</artifactId>
+        <version>2.0.12</version>
+    </dependency>
 </dependencies>
 ```
 

@@ -123,6 +123,7 @@ AccesoaDatos-UltimaHora/
 - `org.xerial:sqlite-jdbc:3.45.1.0`
 - `org.hibernate.orm:hibernate-core:6.4.4.Final`
 - `org.hibernate.orm:hibernate-community-dialects:6.4.4.Final`
+- `org.slf4j:slf4j-simple:2.0.12`
 - `org.junit.jupiter:junit-jupiter:5.10.2` (ámbito test)
 
 ---
