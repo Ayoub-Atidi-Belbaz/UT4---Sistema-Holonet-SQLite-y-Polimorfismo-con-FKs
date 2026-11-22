@@ -16,8 +16,9 @@ import ut4.sqlite.modelo.Planeta;
 import ut4.sqlite.util.HibernateUtil;
 
 /**
- * Controlador de persistencia para el sistema HoloNet sobre SQLite con estrategia JOINED.
- * Centraliza las operaciones CRUD, consultas polimórficas HQL y carga masiva por lotes.
+ * Controlador de persistencia que he diseñado para el sistema HoloNet sobre SQLite con estrategia JOINED.
+ * Aquí centralizo las operaciones CRUD polimórficas, las consultas HQL y la carga masiva desde CSV.
+ * Aplico la regla de punto único de retorno (Single Return) y no utilizo ningún 'else if'.
  *
  * @author Ayoub Atidi Belbaz
  */
@@ -25,19 +26,19 @@ public class HoloNetControl {
 
     /**
      * Operación 1 (Alta Polimórfica):
-     * Registra una nueva nave (CazaLigero o DestructorEstelar) mediante session.persist().
+     * Guardo una nueva nave (CazaLigero o DestructorEstelar) mediante session.persist().
      * La estrategia JOINED inserta automáticamente en la tabla padre (naves) y en la tabla hija correspondiente.
-     *
-     * @param nave Instancia polimórfica de Nave a persistir.
      */
     public void registrarNuevaNave(Nave nave) {
         Transaction tx = null;
+        // Abro la sesión con try-with-resources para garantizar su cierre automático
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             tx = session.beginTransaction();
             session.persist(nave);
             tx.commit();
             System.out.println("✔ [HoloNet] Nave registrada correctamente con ID: " + nave.getId());
         } catch (Exception ex) {
+            // Si ocurre cualquier error, hago rollback para mantener la consistencia
             if (tx != null) {
                 if (tx.isActive()) {
                     tx.rollback();
@@ -49,15 +50,14 @@ public class HoloNetControl {
 
     /**
      * Operación 2 (Ciclo Detached con merge):
-     * Recibe una nave modificada fuera de sesión (en estado detached) y sincroniza sus cambios
-     * en la base de datos utilizando session.merge().
-     *
-     * @param naveModificada Entidad nave con cambios en memoria fuera de sesión.
+     * Recibo una nave que fue modificada fuera de sesión (en estado detached)
+     * y sincronizo sus cambios en la base de datos utilizando session.merge().
      */
     public void actualizarEstadoDesconectado(Nave naveModificada) {
         Transaction tx = null;
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             tx = session.beginTransaction();
+            // merge vuelve a enganchar la entidad detached y lanza el UPDATE correspondiente
             session.merge(naveModificada);
             tx.commit();
             System.out.println("✔ [HoloNet] Estado de nave sincronizado mediante merge: ID " + naveModificada.getId());
@@ -72,15 +72,13 @@ public class HoloNetControl {
     }
 
     /**
-     * Operación 3 (Consulta Polimórfica):
-     * Recupera cazas ligeros que cumplan con una potencia de fuego mínima empleando HQL
-     * sobre la subclase CazaLigero y forzando la carga inmediata del planeta de origen mediante JOIN FETCH.
-     *
-     * @param potenciaMinima Umbral mínimo de potencia de fuego.
-     * @return Lista de cazas ligeros con su planeta inicializado.
+     * Operación 3 (Consulta Polimórfica con JOIN FETCH):
+     * Recupero los cazas ligeros que cumplan con la potencia de fuego mínima.
+     * Utilizo JOIN FETCH sobre planetaOrigen para cargar el planeta en la misma consulta y mitigar el problema N+1.
      */
     public List<CazaLigero> obtenerCazasPorPotenciaMinima(int potenciaMinima) {
         List<CazaLigero> resultados = new ArrayList<>();
+        // Consulta HQL polimórfica sobre la subclase CazaLigero
         String hql = "FROM CazaLigero c JOIN FETCH c.planetaOrigen WHERE c.potenciaFuego >= :potenciaMinima";
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             Query<CazaLigero> query = session.createQuery(hql, CazaLigero.class);
@@ -89,15 +87,14 @@ public class HoloNetControl {
         } catch (Exception ex) {
             System.err.println("❌ [HoloNet] Error en la consulta polimórfica: " + ex.getMessage());
         }
+        // Respeto el Single Return Principle con un único punto de salida
         return resultados;
     }
 
     /**
-     * Operación 4 (Eliminación):
-     * Busca la entidad por su clave primaria con session.find() y la elimina mediante session.remove().
-     *
-     * @param idNave Identificador primario de la nave a dar de baja.
-     * @return true si la nave fue localizada y eliminada; false en caso contrario.
+     * Operación 4 (Baja Transaccional):
+     * Primero localizo la nave por su ID con session.find() y, si existe, la elimino con session.remove().
+     * Hibernate se encarga de eliminar primero en la tabla hija y luego en la tabla padre.
      */
     public boolean darDeBajaNave(int idNave) {
         boolean eliminada = false;
@@ -127,12 +124,10 @@ public class HoloNetControl {
     }
 
     /**
-     * Operación 5 (Ampliación: Despliegue Masivo desde Fichero CSV):
-     * Carga por lotes un archivo CSV cifrado, instanciando dinámicamente las subclases correspondientes,
-     * vinculando la relación con el planeta de origen y garantizando atomicidad transaccional.
-     *
-     * @param rutaRecurso Ruta del recurso CSV en el classpath (ej: "refuerzos_borde_exterior.csv").
-     * @return Número de naves importadas con éxito.
+     * Operación 5 (Ampliación: Despliegue Masivo por Lotes desde CSV):
+     * Leo el archivo CSV línea por línea y creo instancias de CazaLigero o DestructorEstelar.
+     * Utilizo session.getReference() para vincular el Planeta sin lanzar un SELECT previo innecesario.
+     * Si cualquier línea falla, hago rollback completo de toda la importación (atomicidad).
      */
     public int importarFlotaDesdeCSV(String rutaRecurso) {
         int totalProcesadas = 0;
@@ -143,7 +138,7 @@ public class HoloNetControl {
                  BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
 
                 tx = session.beginTransaction();
-                String cabecera = br.readLine();
+                String cabecera = br.readLine(); // Descarto la fila de encabezados
                 String linea = "";
                 while ((linea = br.readLine()) != null) {
                     if (!linea.trim().isEmpty()) {
@@ -156,8 +151,10 @@ public class HoloNetControl {
                             int idPlaneta = Integer.parseInt(datos[4].trim());
                             int valorEspecifico = Integer.parseInt(datos[5].trim());
 
+                            // Obtengo la referencia al planeta sin hacer SELECT a la base de datos
                             Planeta planeta = session.getReference(Planeta.class, idPlaneta);
 
+                            // Evalúo el tipo de nave sin utilizar 'else if' (anidado en el else)
                             if (tipo.equalsIgnoreCase("CAZA")) {
                                 CazaLigero caza = new CazaLigero(nombre, modelo, estado, planeta, valorEspecifico);
                                 session.persist(caza);

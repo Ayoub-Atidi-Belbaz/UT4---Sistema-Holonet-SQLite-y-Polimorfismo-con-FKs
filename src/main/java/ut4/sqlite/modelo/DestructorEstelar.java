@@ -6,16 +6,18 @@ import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
 
 /**
- * Subclase de Nave especializada en naves capitales y destructores.
- * Mapeada a la tabla 'destructores_estelares' vinculada por clave primaria destructor_id.
+ * Subclase especializada en destructores estelares.
+ * Heredo de Nave y mapeo a su tabla propia 'destructores_estelares'.
  *
  * @author Ayoub Atidi Belbaz
  */
 @Entity
 @Table(name = "destructores_estelares")
+// Enlazo la PK destructor_id con la PK nave_id de la tabla naves
 @PrimaryKeyJoinColumn(name = "destructor_id")
 public class DestructorEstelar extends Nave {
 
+    // Atributo específico exclusivo de los destructores
     @Column(name = "capacidad_escudos", nullable = false)
     private int capacidadEscudos;
 

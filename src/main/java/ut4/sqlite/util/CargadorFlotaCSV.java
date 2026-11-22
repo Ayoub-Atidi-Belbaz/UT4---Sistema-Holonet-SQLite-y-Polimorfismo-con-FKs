@@ -11,17 +11,17 @@ import ut4.sqlite.modelo.DestructorEstelar;
 import ut4.sqlite.modelo.Planeta;
 
 /**
- * Utilidad para la carga y despliegue masivo de escuadrones desde fichero CSV.
- * Implementa la importación por lotes garantizando la atomicidad transaccional.
+ * Clase utilitaria que implemento para importar naves en lote desde un archivo CSV.
+ * Proceso el fichero garantizando atomicidad mediante una única transacción.
  *
  * @author Ayoub Atidi Belbaz
  */
 public class CargadorFlotaCSV {
 
     /**
-     * Importa naves desde un fichero CSV ubicado en la carpeta de recursos.
+     * Importo naves desde un recurso CSV en el classpath y persisto polimórficamente en SQLite.
      *
-     * @param nombreFichero Nombre o ruta relativa del recurso CSV en el classpath.
+     * @param nombreFichero Nombre del recurso CSV (ej: "refuerzos_borde_exterior.csv").
      */
     public static void importarDesdeRecursos(String nombreFichero) {
         InputStream is = CargadorFlotaCSV.class.getClassLoader().getResourceAsStream(nombreFichero);
@@ -33,7 +33,7 @@ public class CargadorFlotaCSV {
                  BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
 
                 tx = session.beginTransaction();
-                String linea = br.readLine(); // Saltamos la cabecera
+                String linea = br.readLine(); // Salto la cabecera
                 int contador = 0;
 
                 while ((linea = br.readLine()) != null) {
@@ -47,10 +47,10 @@ public class CargadorFlotaCSV {
                             int idPlaneta = Integer.parseInt(datos[4].trim());
                             int valorEspecifico = Integer.parseInt(datos[5].trim());
 
-                            // Paso 1: Recuperar la referencia al Planeta usando session.getReference()
+                            // Utilizo getReference para vincular el planeta por ID sin hacer un SELECT innecesario
                             Planeta planeta = session.getReference(Planeta.class, idPlaneta);
 
-                            // Paso 2 y 3: Instanciar y persistir entidad polimórfica según tipo (JOINED)
+                            // Instancio la subclase correspondiente y persisto respetando la regla sin 'else if'
                             if (tipo.equalsIgnoreCase("CAZA")) {
                                 CazaLigero caza = new CazaLigero(nombre, modelo, estado, planeta, valorEspecifico);
                                 session.persist(caza);
@@ -68,6 +68,7 @@ public class CargadorFlotaCSV {
                 tx.commit();
                 System.out.println("✔ [HoloNet] Despliegue desde CSV completado en SQLite. Naves importadas: " + contador);
             } catch (Exception e) {
+                // Si ocurre algún fallo en cualquier línea, hago rollback para no dejar datos corruptos
                 if (tx != null) {
                     if (tx.isActive()) {
                         tx.rollback();

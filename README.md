@@ -10,7 +10,7 @@
 > **Unidad Temática:** UT4 — Herramientas de Mapeo Objeto-Relacional (ORM / JPA)  
 > **Alumno:** Ayoub Atidi Belbaz  
 > **Centro:** IES Alfonso X El Sabio  
-> **Repositorio Oficial:** [AccesoaDatos-UltimaHora](https://github.com/Ayoub-Atidi-Belbaz/AccesoaDatos-UltimaHora)
+> **Repositorio Oficial:** [UT4---Sistema-Holonet-SQLite-y-Polimorfismo-con-FKs](https://github.com/Ayoub-Atidi-Belbaz/UT4---Sistema-Holonet-SQLite-y-Polimorfismo-con-FKs)
 
 ---
 
@@ -74,7 +74,7 @@ El Alto Mando de la Alianza Rebelde requiere el despliegue de puestos tácticos 
 ## 3. Estructura del Proyecto
 
 ```
-AccesoaDatos-UltimaHora/
+UT4---Sistema-Holonet-SQLite-y-Polimorfismo-con-FKs/
 ├── pom.xml                                      # Configuración Maven y dependencias
 ├── nbactions.xml                                # Perfiles de ejecución para Apache NetBeans
 ├── holonet.db                                   # Base de datos SQLite embebida

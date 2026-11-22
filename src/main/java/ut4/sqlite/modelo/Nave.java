@@ -15,15 +15,18 @@ import java.io.Serializable;
 
 /**
  * Clase base abstracta de la jerarquía polimórfica de naves.
- * Aplica la estrategia de persistencia Tablas Unidas (JOINED).
+ * La defino abstracta para no instanciar naves genéricas, sino cazas o destructores.
+ * Aplico la estrategia de herencia JOINED para normalizar las tablas en SQLite.
  *
  * @author Ayoub Atidi Belbaz
  */
 @Entity
 @Table(name = "naves")
+// Elijo la estrategia JOINED para separar campos comunes de los específicos sin dejar nulos
 @Inheritance(strategy = InheritanceType.JOINED)
 public abstract class Nave implements Serializable {
 
+    // Clave primaria autogenerada en SQLite
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "nave_id")
@@ -38,6 +41,7 @@ public abstract class Nave implements Serializable {
     @Column(name = "estado_sistema", nullable = false, length = 20)
     private String estadoSistema;
 
+    // Relación ManyToOne con carga perezosa (LAZY) para optimizar memoria
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "planeta_origen_id")
     private Planeta planetaOrigen;

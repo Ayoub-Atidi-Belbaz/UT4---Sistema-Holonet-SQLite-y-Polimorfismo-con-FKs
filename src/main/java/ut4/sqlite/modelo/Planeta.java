@@ -14,7 +14,7 @@ import java.util.List;
 
 /**
  * Entidad que representa un planeta en el sistema HoloNet.
- * Mapeo directo contra la tabla 'planetas'.
+ * Mapeo directamente contra la tabla 'planetas' en SQLite.
  *
  * @author Ayoub Atidi Belbaz
  */
@@ -22,6 +22,7 @@ import java.util.List;
 @Table(name = "planetas")
 public class Planeta implements Serializable {
 
+    // Clave primaria autogenerada en SQLite
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "planeta_id")
@@ -36,6 +37,7 @@ public class Planeta implements Serializable {
     @Column(name = "afiliacion")
     private String afiliacion;
 
+    // Relación 1 a N bidireccional con las naves que tienen este planeta como origen
     @OneToMany(mappedBy = "planetaOrigen", cascade = CascadeType.ALL)
     private List<Nave> naves = new ArrayList<>();
 

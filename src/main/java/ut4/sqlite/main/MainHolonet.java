@@ -10,8 +10,8 @@ import ut4.sqlite.modelo.Planeta;
 import ut4.sqlite.util.HibernateUtil;
 
 /**
- * Clase principal de demostración y validación del Sistema HoloNet SQLite.
- * Ejecuta y documenta paso a paso las 5 operaciones obligatorias y la ampliación.
+ * En esta clase principal organizo la demostración y validación integral del Sistema HoloNet SQLite.
+ * Ejecuto y documento paso a paso las 5 operaciones obligatorias y la ampliación por consola.
  *
  * @author Ayoub Atidi Belbaz
  */
@@ -23,6 +23,7 @@ public class MainHolonet {
         System.out.println("   Módulo: 2627 - Acceso a Datos (2º DAM) | Alumno: Ayoub Atidi Belbaz          ");
         System.out.println("================================================================================");
 
+        // Inicializo mi controlador de lógica de negocio
         HoloNetControl control = new HoloNetControl();
 
         // ---------------------------------------------------------------------
@@ -33,11 +34,13 @@ public class MainHolonet {
         Planeta yavin = null;
         Planeta tatooine = null;
 
+        // Abro sesión para verificar si los planetas semilla existen en la base de datos
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             coruscant = session.find(Planeta.class, 1);
             yavin = session.find(Planeta.class, 2);
             tatooine = session.find(Planeta.class, 3);
 
+            // Si falta alguno, inserto los datos semilla de forma segura
             if (coruscant == null || yavin == null || tatooine == null) {
                 System.out.println("  -> Inicializando planetas base de referencia...");
                 session.beginTransaction();
@@ -65,9 +68,11 @@ public class MainHolonet {
         // PASO 2: OPERACIÓN 1 - ALTA POLIMÓRFICA (session.persist)
         // ---------------------------------------------------------------------
         System.out.println("\n[PASO 2] Operación 1: Alta Polimórfica de CazaLigero y DestructorEstelar...");
+        // Instancio las subclases concretas con sus atributos polimórficos
         CazaLigero nuevoCaza = new CazaLigero("Ala-A Rebelde RZ-1", "RZ-1 A-Wing", "Estable", yavin, 105);
         DestructorEstelar nuevoDestructor = new DestructorEstelar("Destructor Estelar Venator", "Clase Venator", "Estable", coruscant, 28000);
 
+        // Registro ambas naves usando el método polimórfico de mi controlador
         control.registrarNuevaNave(nuevoCaza);
         control.registrarNuevaNave(nuevoDestructor);
 
@@ -81,19 +86,22 @@ public class MainHolonet {
         // ---------------------------------------------------------------------
         System.out.println("\n[PASO 3] Operación 2: Ciclo Detached y Sincronización con session.merge()...");
         Nave naveDetached = null;
+        // Recupero la entidad y cierro la sesión para que pase a estado desasociado (detached)
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             naveDetached = session.find(Nave.class, idCazaPrueba);
             System.out.println("  -> Entidad recuperada en sesión: " + naveDetached);
-        } // La sesión se cierra aquí: naveDetached pasa a estado DETACHED
+        }
 
         if (naveDetached != null) {
             System.out.println("  -> Modificando estado de la nave fuera de sesión (DETACHED)...");
+            // Modifico los campos en memoria fuera del contexto de persistencia
             naveDetached.setEstadoSistema("Critico");
             naveDetached.setNombre("Ala-A Rebelde RZ-1 (Dañado en combate)");
 
+            // Vuelvo a sincronizar los cambios con la base de datos mediante merge()
             control.actualizarEstadoDesconectado(naveDetached);
 
-            // Verificamos que los cambios persistieron en BD
+            // Verifico en una nueva sesión que los cambios realmente se han guardado en SQLite
             try (Session session = HibernateUtil.getSessionFactory().openSession()) {
                 Nave verificada = session.find(Nave.class, idCazaPrueba);
                 System.out.println("  -> Entidad tras merge en BD: " + verificada);
@@ -104,6 +112,7 @@ public class MainHolonet {
         // PASO 4: OPERACIÓN 3 - CONSULTA POLIMÓRFICA HQL (JOIN FETCH)
         // ---------------------------------------------------------------------
         System.out.println("\n[PASO 4] Operación 3: Consulta Polimórfica (Cazas con potencia >= 80)...");
+        // Consulto los cazas con potencia suficiente evitando el problema del N+1 con JOIN FETCH
         List<CazaLigero> cazasPotentes = control.obtenerCazasPorPotenciaMinima(80);
         System.out.println("  -> Total de cazas recuperados: " + cazasPotentes.size());
         for (CazaLigero caza : cazasPotentes) {
@@ -116,6 +125,7 @@ public class MainHolonet {
         // PASO 5: OPERACIÓN 4 - ELIMINACIÓN CON session.remove()
         // ---------------------------------------------------------------------
         System.out.println("\n[PASO 5] Operación 4: Eliminación de nave (ID: " + idDestructorPrueba + ")...");
+        // Elimino la nave seleccionada asegurando el borrado físico tanto en la tabla hija como en la tabla padre
         boolean bajaOk = control.darDeBajaNave(idDestructorPrueba);
         System.out.println("  -> Resultado de darDeBajaNave(" + idDestructorPrueba + "): " + bajaOk);
 
@@ -123,6 +133,7 @@ public class MainHolonet {
         // PASO 6: OPERACIÓN 5 - AMPLIACIÓN: IMPORTACIÓN MASIVA DESDE CSV
         // ---------------------------------------------------------------------
         System.out.println("\n[PASO 6] Operación 5 (Ampliación): Carga masiva de flota desde refuerzos_borde_exterior.csv...");
+        // Cargo e inserto las naves adicionales del archivo CSV usando procesamiento por lotes
         int importadas = control.importarFlotaDesdeCSV("refuerzos_borde_exterior.csv");
         System.out.println("  -> Naves importadas desde CSV: " + importadas);
 
@@ -130,6 +141,7 @@ public class MainHolonet {
         // PASO 7: RECUENTO FINAL DE LA FLOTA EN SQLITE
         // ---------------------------------------------------------------------
         System.out.println("\n[PASO 7] Auditoría final del censo de la flota:");
+        // Consulto la tabla base 'FROM Nave' para demostrar el polimorfismo completo de Hibernate
         try (Session session = HibernateUtil.getSessionFactory().openSession()) {
             List<Nave> todasLasNaves = session.createQuery("FROM Nave", Nave.class).getResultList();
             System.out.println("  -> Censo total de naves registradas: " + todasLasNaves.size());
@@ -146,7 +158,7 @@ public class MainHolonet {
             }
         }
 
-        // Finalización ordenada
+        // Cierro de forma limpia la factoría de sesiones de Hibernate
         HibernateUtil.shutdown();
         System.out.println("\n✔ Demostración completada con éxito sin errores.");
         System.out.println("================================================================================");

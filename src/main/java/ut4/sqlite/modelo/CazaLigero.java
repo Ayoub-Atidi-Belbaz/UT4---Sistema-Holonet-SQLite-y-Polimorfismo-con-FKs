@@ -6,16 +6,18 @@ import jakarta.persistence.PrimaryKeyJoinColumn;
 import jakarta.persistence.Table;
 
 /**
- * Subclase de Nave especializada en cazas de combate ligeros.
- * Mapeada a la tabla 'cazas_ligeros' vinculada por clave primaria caza_id.
+ * Subclase especializada en cazas ligeros.
+ * Heredo de Nave y mapeo a su tabla propia 'cazas_ligeros'.
  *
  * @author Ayoub Atidi Belbaz
  */
 @Entity
 @Table(name = "cazas_ligeros")
+// Uso PrimaryKeyJoinColumn para enlazar la PK caza_id con la PK nave_id de la tabla padre
 @PrimaryKeyJoinColumn(name = "caza_id")
 public class CazaLigero extends Nave {
 
+    // Atributo específico exclusivo de los cazas
     @Column(name = "potencia_fuego", nullable = false)
     private int potenciaFuego;
 
