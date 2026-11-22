@@ -24,34 +24,33 @@ public class DatabaseInitializer {
      */
     public static void ejecutarScriptRecurso(String rutaRecurso) {
         InputStream is = DatabaseInitializer.class.getClassLoader().getResourceAsStream(rutaRecurso);
-        if (is == null) {
-            System.err.println("❌ No se encontró el recurso SQL: " + rutaRecurso);
-            return;
-        }
+        if (is != null) {
+            try (Connection conn = DriverManager.getConnection(JDBC_URL);
+                 Statement stmt = conn.createStatement();
+                 BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
 
-        try (Connection conn = DriverManager.getConnection(JDBC_URL);
-             Statement stmt = conn.createStatement();
-             BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
-
-            StringBuilder sb = new StringBuilder();
-            String linea;
-            while ((linea = reader.readLine()) != null) {
-                linea = linea.trim();
-                if (linea.startsWith("--") || linea.isEmpty()) {
-                    continue;
-                }
-                sb.append(linea).append(" ");
-                if (linea.endsWith(";")) {
-                    String sql = sb.toString().trim();
-                    if (!sql.isEmpty()) {
-                        stmt.execute(sql);
+                StringBuilder sb = new StringBuilder();
+                String linea;
+                while ((linea = reader.readLine()) != null) {
+                    linea = linea.trim();
+                    if (linea.startsWith("--") || linea.isEmpty()) {
+                        continue;
                     }
-                    sb.setLength(0);
+                    sb.append(linea).append(" ");
+                    if (linea.endsWith(";")) {
+                        String sql = sb.toString().trim();
+                        if (!sql.isEmpty()) {
+                            stmt.execute(sql);
+                        }
+                        sb.setLength(0);
+                    }
                 }
+                System.out.println("✔ [HoloNet] Script SQL ejecutado correctamente: " + rutaRecurso);
+            } catch (Exception ex) {
+                System.err.println("❌ Error ejecutando script SQL (" + rutaRecurso + "): " + ex.getMessage());
             }
-            System.out.println("✔ [HoloNet] Script SQL ejecutado correctamente: " + rutaRecurso);
-        } catch (Exception ex) {
-            System.err.println("❌ Error ejecutando script SQL (" + rutaRecurso + "): " + ex.getMessage());
+        } else {
+            System.err.println("❌ No se encontró el recurso SQL: " + rutaRecurso);
         }
     }
 

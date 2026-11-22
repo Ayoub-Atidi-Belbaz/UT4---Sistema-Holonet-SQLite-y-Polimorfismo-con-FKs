@@ -47,11 +47,10 @@ public class CargadorFlotaCSV {
                             int idPlaneta = Integer.parseInt(datos[4].trim());
                             int valorEspecifico = Integer.parseInt(datos[5].trim());
 
-                            // TODO 1: Recuperar la referencia al Planeta usando session.getReference()
+                            // Paso 1: Recuperar la referencia al Planeta usando session.getReference()
                             Planeta planeta = session.getReference(Planeta.class, idPlaneta);
 
-                            // TODO 2: Instanciar CazaLigero o DestructorEstelar según el valor de 'tipo'
-                            // TODO 3: Persistir la entidad polimórfica en SQLite mediante session.persist()
+                            // Paso 2 y 3: Instanciar y persistir entidad polimórfica según tipo (JOINED)
                             if (tipo.equalsIgnoreCase("CAZA")) {
                                 CazaLigero caza = new CazaLigero(nombre, modelo, estado, planeta, valorEspecifico);
                                 session.persist(caza);
